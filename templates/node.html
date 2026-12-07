@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .path { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+  .path a { color: var(--muted); }
+  .choices { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .choices a { display: block; padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px;
+               text-decoration: none; color: var(--ink); background: var(--accent-soft); }
+  .choices a:hover { border-color: var(--accent); }
+  .choices .by { float: right; font-size: 12px; color: var(--muted); }
+  .empty { color: var(--muted); font-size: 15px; }
+  form { border-top: 1px solid var(--line); margin-top: 32px; }
+</style>
+
+{# 지나온 길: 시작 → ... → 지금 문단 #}
+<div class="path">
+  {% for step in path %}
+    {% if not loop.last %}<a href="/node/{{ step.id }}">{{ step.label }}</a> → {% else %}<strong>{{ step.label }}</strong>{% endif %}
+  {% endfor %}
+</div>
+
+<div class="story">{{ node.text }}</div>
+<p class="meta">— {{ node.author }}</p>
+
+<h2>다음 갈래 고르기</h2>
+{% if children %}
+  <ul class="choices">
+    {% for child in children %}
+      <li><a href="/node/{{ child.id }}">{{ child.label }}<span class="by">{{ child.author }}</span></a></li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="empty">아직 이어진 갈래가 없습니다. 이 이야기의 다음을 처음으로 써 주세요.</p>
+{% endif %}
+
+<form method="post" action="/node/{{ node.id }}/write">
+  <h2>여기서 새 갈래 이어 쓰기</h2>
+  <label for="label">선택지 문구 ({{ max_label }}자 이내)</label>
+  <input id="label" name="label" maxlength="{{ max_label }}" placeholder="예: 노트를 펼쳐 본다" value="{{ form.get('label', '') }}">
+  <label for="text">이야기 ({{ max_text }}자 이내)</label>
+  <textarea id="text" name="text" maxlength="{{ max_text }}" placeholder="이 선택 뒤에 일어나는 일을 써 주세요.">{{ form.get('text', '') }}</textarea>
+  <label for="author">이름 (비워 두면 익명)</label>
+  <input id="author" name="author" maxlength="20" value="{{ form.get('author', '') }}">
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <button type="submit">갈래 추가하기</button>
+</form>
+{% endblock %}

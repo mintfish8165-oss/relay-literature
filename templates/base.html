@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}갈래길 이야기{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #f7f3ea; --ink: #2b2620; --muted: #7a7064; --line: #ddd4c4;
+      --accent: #2f6f5e; --accent-soft: #e3efe9; --warn: #a3412d;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --paper: #1d1b18; --ink: #ece6da; --muted: #a49a8c; --line: #3a362f;
+              --accent: #7cc4ad; --accent-soft: #23312c; --warn: #e48a76; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink);
+           font-family: "Noto Sans KR", sans-serif; line-height: 1.7; }
+    main { max-width: 640px; margin: 0 auto; padding: 24px 16px 64px; }
+    header { display: flex; justify-content: space-between; align-items: baseline;
+             border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 24px; }
+    header a { color: var(--ink); text-decoration: none; }
+    .brand { font-family: "Gowun Batang", serif; font-size: 20px; font-weight: 700; }
+    nav a { font-size: 14px; color: var(--accent); }
+    .story { font-family: "Gowun Batang", serif; font-size: 18px; white-space: pre-wrap; }
+    .meta { font-size: 13px; color: var(--muted); }
+    h2 { font-size: 16px; font-weight: 500; margin: 32px 0 12px; }
+    a { color: var(--accent); }
+    input, textarea { width: 100%; padding: 10px 12px; font: inherit; color: var(--ink);
+                      background: transparent; border: 1px solid var(--line); border-radius: 8px; }
+    textarea { min-height: 140px; font-family: "Gowun Batang", serif; }
+    label { display: block; font-size: 14px; margin: 14px 0 6px; }
+    button { margin-top: 16px; padding: 10px 20px; font: inherit; font-weight: 500; cursor: pointer;
+             color: var(--paper); background: var(--accent); border: 0; border-radius: 8px; }
+    .error { color: var(--warn); font-size: 14px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <a class="brand" href="/">갈래길 이야기</a>
+      <nav><a href="/tree">이야기 나무 보기</a></nav>
+    </header>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

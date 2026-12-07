@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}이야기 나무 · 갈래길 이야기{% endblock %}
+{% block content %}
+<style>
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 28px; }
+  .stat { border: 1px solid var(--line); border-radius: 10px; padding: 12px; text-align: center; }
+  .stat b { display: block; font-size: 22px; font-weight: 500; color: var(--accent); }
+  .stat span { font-size: 13px; color: var(--muted); }
+  .tree, .tree ul { list-style: none; margin: 0; padding-left: 18px; border-left: 1px solid var(--line); }
+  .tree { padding-left: 0; border-left: 0; }
+  .tree li { margin: 8px 0; }
+  .tree a { text-decoration: none; }
+  .tree .info { font-size: 12px; color: var(--muted); margin-left: 6px; }
+  .ending { font-size: 11px; color: var(--accent); border: 1px solid var(--accent);
+            border-radius: 4px; padding: 0 4px; margin-left: 6px; }
+</style>
+
+<div class="stats">
+  <div class="stat"><b>{{ total }}</b><span>전체 문단</span></div>
+  <div class="stat"><b>{{ endings }}</b><span>현재 결말 수</span></div>
+  <div class="stat"><b>{{ deepest + 1 }}</b><span>가장 긴 길이</span></div>
+</div>
+
+{# 재귀 매크로: 자기 자신을 다시 불러 자식 갈래까지 모두 그립니다. #}
+{% macro draw(t) %}
+  <li>
+    <a href="/node/{{ t.node.id }}">{{ t.node.label }}</a>
+    <span class="info">{{ t.node.author }} · 방문 {{ t.visits }}회</span>
+    {% if not t.children %}<span class="ending">결말</span>{% endif %}
+    {% if t.children %}
+      <ul>{% for c in t.children %}{{ draw(c) }}{% endfor %}</ul>
+    {% endif %}
+  </li>
+{% endmacro %}
+
+<ul class="tree">{{ draw(tree) }}</ul>
+{% endblock %}
