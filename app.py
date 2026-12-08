@@ -178,7 +178,11 @@ def read_node(node_id, error=None, form=None):
     if node is None or node_id.startswith("_"):  # '_'로 시작하는 건 숨은 표시라 열 수 없음
         abort(404)
     if error is None:  # 글쓰기 오류로 다시 보여 줄 때는 방문 수를 세지 않습니다.
-        db.add_visit(node_id)
+        seen = session.get("seen", [])
+        if node_id not in seen:
+            db.add_visit(node_id)
+            seen.append(node_id)
+            session["seen"] = seen
     return render_template(
         "node.html",
         node=node,
