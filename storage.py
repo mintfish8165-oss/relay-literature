@@ -52,6 +52,13 @@ class FileStorage:
         data["nodes"][node["id"]] = node
         self._save(data)
 
+    def delete_nodes(self, node_ids):
+        data = self._load()
+        for node_id in node_ids:
+            data["nodes"].pop(node_id, None)
+            data["visits"].pop(node_id, None)
+        self._save(data)
+
     def add_visit(self, node_id):
         data = self._load()
         data["visits"][node_id] = data["visits"].get(node_id, 0) + 1
@@ -97,6 +104,11 @@ class RedisStorage:
 
     def save_node(self, node):
         self._command("HSET", "nodes", node["id"], json.dumps(node, ensure_ascii=False))
+
+    def delete_nodes(self, node_ids):
+        # HDEL: 해시에서 여러 칸을 한 번에 지웁니다.
+        self._command("HDEL", "nodes", *node_ids)
+        self._command("HDEL", "visits", *node_ids)
 
     def add_visit(self, node_id):
         self._command("HINCRBY", "visits", node_id, 1)

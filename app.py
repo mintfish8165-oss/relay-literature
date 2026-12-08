@@ -16,15 +16,24 @@ app.py — 하이퍼텍스트 릴레이 문학 웹사이트 (Flask)
     created : 쓴 시각
 """
 
+import hashlib
+import hmac
+import os
 import time
 import uuid
 
-from flask import Flask, abort, redirect, render_template, request, url_for
+from flask import Flask, abort, redirect, render_template, request, session, url_for
 
 from storage import get_storage
 
 app = Flask(__name__)
 db = get_storage()
+
+# 관리자 비밀번호: 코드에 직접 쓰지 않고 '환경 변수'에서 읽습니다.
+# (코드는 GitHub에 공개되므로, 비밀번호를 코드에 쓰면 누구나 볼 수 있기 때문)
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+# 로그인 상태를 기억하는 쿠키를 잠그는 열쇠. 비밀번호에서 만들어 냅니다.
+app.secret_key = hashlib.sha256(("relay-literature:" + ADMIN_PASSWORD).encode()).hexdigest()
 
 ROOT_ID = "root"
 START_TEXT = (
@@ -76,6 +85,21 @@ def build_tree(nodes, visits, node_id, depth=0):
         "children": [build_tree(nodes, visits, kid["id"], depth + 1)
                      for kid in children_of(nodes, node_id)],
     }
+
+
+def descendants(nodes, node_id):
+    """node_id와, 그 아래에 이어진 모든 갈래의 id를 모읍니다. (재귀 함수)
+    문단을 지울 때 그 뒤에 이어진 갈래까지 함께 지우기 위해 씁니다.
+    부모만 지우고 자식을 남기면, 자식은 갈 길이 없는 '고아 문단'이 되기 때문입니다."""
+    ids = [node_id]
+    for kid in children_of(nodes, node_id):
+        ids += descendants(nodes, kid["id"])
+    return ids
+
+
+def is_admin():
+    """지금 화면을 보는 사람이 관리자로 로그인했는지 확인합니다."""
+    return bool(ADMIN_PASSWORD) and session.get("admin") is True
 
 
 def tree_stats(tree):
@@ -158,6 +182,47 @@ def whole_tree():
     total, endings, deepest = tree_stats(tree)
     return render_template("tree.html", tree=tree, total=total,
                            endings=endings, deepest=deepest)
+
+
+@app.route("/admin", methods=["GET", "POST"])
+def admin():
+    """관리자 페이지: 비밀번호로 로그인하면 전체 문단을 보고 지울 수 있습니다."""
+    error = None
+    if request.method == "POST":
+        password = request.form.get("password", "")
+        # compare_digest: 비밀번호를 비교하는 안전한 방법
+        if ADMIN_PASSWORD and hmac.compare_digest(password, ADMIN_PASSWORD):
+            session["admin"] = True
+            return redirect(url_for("admin"))
+        error = "비밀번호가 맞지 않습니다."
+
+    if not is_admin():
+        return render_template("admin_login.html", error=error, enabled=bool(ADMIN_PASSWORD))
+
+    ensure_root()
+    nodes = db.get_all_nodes()
+    tree = build_tree(nodes, db.get_visits(), ROOT_ID)
+    return render_template("admin.html", tree=tree)
+
+
+@app.route("/admin/delete/<node_id>", methods=["POST"])
+def delete_branch(node_id):
+    """문단 하나와 그 아래 갈래들을 모두 지웁니다. 관리자만 할 수 있습니다."""
+    if not is_admin():
+        abort(403)
+    if node_id == ROOT_ID:  # 시작 문단은 지울 수 없게 막습니다.
+        abort(400)
+    nodes = db.get_all_nodes()
+    if node_id not in nodes:
+        abort(404)
+    db.delete_nodes(descendants(nodes, node_id))
+    return redirect(url_for("admin"))
+
+
+@app.route("/admin/logout")
+def admin_logout():
+    session.pop("admin", None)
+    return redirect(url_for("home"))
 
 
 if __name__ == "__main__":
