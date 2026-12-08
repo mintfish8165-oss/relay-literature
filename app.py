@@ -241,7 +241,8 @@ def admin():
     if request.method == "POST":
         password = request.form.get("password", "")
         # compare_digest: 비밀번호를 비교하는 안전한 방법
-        if ADMIN_PASSWORD and hmac.compare_digest(password, ADMIN_PASSWORD):
+        # 한글이 섞여도 오류가 나지 않도록 글자를 바이트로 바꿔서 비교합니다.
+        if ADMIN_PASSWORD and hmac.compare_digest(password.encode("utf-8"), ADMIN_PASSWORD.encode("utf-8")):
             session["admin"] = True
             return redirect(url_for("admin"))
         error = "비밀번호가 맞지 않습니다."
