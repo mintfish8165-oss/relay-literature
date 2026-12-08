@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  /* 몇 번째 장인지: 시작부터 지금까지 지나온 문단 수 */
+  .chapter { text-align: center; font-family: "Song Myung", serif; color: var(--gold); font-size: 15px; letter-spacing: .4em; }
+  .chapter-title { font-family: "Song Myung", serif; text-align: center; font-size: 26px; margin: 4px 0 28px; }
+  /* 본문: 첫 글자를 크게 (옛날 책의 머리글자) */
+  .story { font-size: 18px; white-space: pre-wrap; text-align: justify; }
+  .story::first-letter {
+    float: left; font-family: "Song Myung", serif; font-size: 58px; line-height: 1;
+    padding: 6px 10px 0 0; color: var(--blood);
+  }
+  .writer { text-align: right; font-size: 14px; color: var(--faded); margin-top: 14px; font-style: italic; }
+  /* 지나온 길 */
+  .trail { font-size: 13px; color: var(--faded); text-align: center; margin-bottom: 26px; }
+  .trail a { color: var(--faded); text-decoration: none; border-bottom: 1px dotted var(--faded); }
+  /* 갈림길 선택지 */
+  .question { text-align: center; font-size: 15px; color: var(--faded); margin: -8px 0 18px; }
+  .choices { list-style: none; padding: 0; margin: 0; counter-reset: road; }
+  .choices li { counter-increment: road; }
+  .choices a {
+    display: flex; gap: 14px; align-items: baseline; padding: 14px 6px;
+    color: var(--ink); text-decoration: none; border-bottom: 1px solid rgba(122, 98, 71, .3);
+    transition: padding-left .2s, color .2s;
+  }
+  .choices li:first-child a { border-top: 1px solid rgba(122, 98, 71, .3); }
+  .choices a::before {
+    content: counter(road, upper-roman) "."; font-family: "Song Myung", serif;
+    color: var(--gold); min-width: 34px; text-align: right;
+  }
+  .choices a:hover { padding-left: 16px; color: var(--blood); }
+  .choices .label { flex: 1; font-size: 17px; }
+  .choices .by { font-size: 12px; color: var(--faded); }
+  .silence { text-align: center; color: var(--faded); font-size: 15px; }
+  .rule { font-size: 13px; color: var(--faded); text-align: center; margin: -6px 0 6px; }
+</style>
+
+<div class="trail">
+  {% for step in path[:-1] %}{% if not loop.first %} › {% endif %}<a href="/node/{{ step.id }}">{{ step.label }}</a>{% endfor %}
+</div>
+
+<div class="chapter">제 {{ path|length }} 장</div>
+<div class="chapter-title">{{ node.label }}</div>
+
+<div class="story">{{ node.text }}</div>
+<p class="writer">— {{ node.author }} 씀</p>
+
+<div class="ornament">❦ ❦ ❦</div>
+
+<h2>갈림길</h2>
+{% if children %}
+  <p class="question">어느 길로 가겠는가.</p>
+  <ul class="choices">
+    {% for child in children %}
+      <li><a href="/node/{{ child.id }}"><span class="label">{{ child.label }}</span><span class="by">{{ child.author }}</span></a></li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="silence">아직 이 너머로 난 길이 없다.<br>그 뒤의 이야기는 당신이 처음 쓰게 된다.</p>
+{% endif %}
+
+<div class="ornament">⁂</div>
+
+<form method="post" action="/node/{{ node.id }}/write">
+  <h2>새 길을 내다</h2>
+  <p class="rule">선생님과 친구를 존중하는 이야기로 이어 주세요.</p>
+  <label for="label">갈림길에 새길 말 ({{ max_label }}자 이내)</label>
+  <input id="label" name="label" maxlength="{{ max_label }}" placeholder="노트를 펼쳐 본다" value="{{ form.get('label', '') }}">
+  <label for="text">그 길 위에서 벌어지는 일 ({{ max_text }}자 이내)</label>
+  <textarea id="text" name="text" maxlength="{{ max_text }}" placeholder="그 선택 뒤에 무슨 일이 일어나는지 써 주세요.">{{ form.get('text', '') }}</textarea>
+  <label for="author">이야기를 잇는 이 (비워 두면 익명)</label>
+  <input id="author" name="author" maxlength="20" value="{{ form.get('author', '') }}">
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <button type="submit">이야기를 잇다</button>
+</form>
+{% endblock %}

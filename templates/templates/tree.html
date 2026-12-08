@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}이야기의 지도 · 갈래길 이야기{% endblock %}
+{% block content %}
+<style>
+  .stats { display: flex; justify-content: center; gap: 36px; text-align: center; margin: 4px 0 8px; }
+  .stats b { display: block; font-family: "Song Myung", serif; font-size: 34px; font-weight: 400; color: var(--blood); line-height: 1.2; }
+  .stats span { font-size: 13px; color: var(--faded); letter-spacing: .1em; }
+  /* 나무: 세로 금박 줄로 가지를 이음 */
+  .tree, .tree ul { list-style: none; margin: 0; padding-left: 22px; }
+  .tree { padding-left: 0; }
+  .tree ul { border-left: 1px solid rgba(168, 121, 44, .6); margin-left: 6px; }
+  .tree li { position: relative; margin: 10px 0; }
+  .tree ul > li::before { /* 가지에서 잎으로 뻗는 짧은 줄 */
+    content: ""; position: absolute; left: -22px; top: 15px; width: 16px;
+    border-top: 1px solid rgba(168, 121, 44, .6);
+  }
+  .tree a { color: var(--ink); text-decoration: none; font-size: 16px; }
+  .tree a:hover { color: var(--blood); }
+  .tree .info { font-size: 12px; color: var(--faded); margin-left: 8px; }
+  .ending { font-family: "Song Myung", serif; font-size: 12px; color: var(--blood); margin-left: 8px; letter-spacing: .1em; }
+</style>
+
+<h2>이야기의 지도</h2>
+<div class="stats">
+  <div><b>{{ total }}</b><span>문단</span></div>
+  <div><b>{{ endings }}</b><span>결말</span></div>
+  <div><b>{{ deepest + 1 }}</b><span>가장 긴 길 (장)</span></div>
+</div>
+
+<div class="ornament">❦</div>
+
+{# 재귀 매크로: 자기 자신을 다시 불러 자식 갈래까지 모두 그립니다. #}
+{% macro draw(t) %}
+  <li>
+    <a href="/node/{{ t.node.id }}">{{ t.node.label }}</a>
+    <span class="info">{{ t.node.author }} · {{ t.visits }}번 지나감</span>
+    {% if not t.children %}<span class="ending">〔결말〕</span>{% endif %}
+    {% if t.children %}
+      <ul>{% for c in t.children %}{{ draw(c) }}{% endfor %}</ul>
+    {% endif %}
+  </li>
+{% endmacro %}
+
+<ul class="tree">{{ draw(tree) }}</ul>
+{% endblock %}
