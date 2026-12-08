@@ -45,8 +45,42 @@ MAX_LABEL = 30
 MAX_TEXT = 500
 
 
+# 미리 심어 두는 첫 갈래들: (id, parent, 선택지 문구, 이야기)
+# 갈림길은 서로 반대되는 선택으로 만들었습니다. (펼친다 ↔ 펼치지 않는다, 적는다 ↔ 도망친다)
+# 갈래가 하나뿐인 곳은 반대쪽 길을 참여자가 직접 쓰도록 비워 두었습니다.
+SEEDS = [
+    ("seed-a1", ROOT_ID, "노트를 펼쳐 본다",
+     "첫 장은 비어 있었다. 손끝이 닿자 잉크가 안쪽에서 배어 나오듯 글자가 떠올랐다. "
+     "이름 몇 개가 차례로 적혀 있었고, 모두 줄이 그어져 있었다. "
+     "맨 아래에는 빈칸 하나와 함께 이렇게 쓰여 있었다. \"다음 사람.\""),
+    ("seed-a2a", "seed-a1", "빈칸에 내 이름을 적는다",
+     "펜 끝이 종이에 닿는 순간 동아리실 형광등이 한꺼번에 꺼졌다. "
+     "어둠 속에서 노트만 희미하게 빛났고, 방금 적은 내 이름 아래로 새 문장이 한 줄씩 저절로 쓰이기 시작했다. "
+     "\"해가 지기 전에, 마지막 장을 찾아라.\""),
+    ("seed-a3", "seed-a2a", "노트가 가리키는 쪽으로 간다",
+     "노트를 들고 일어서자 글자들이 종이 위에서 미끄러지듯 한쪽으로 모였다. "
+     "화살표처럼 모인 글자는 창문 너머, 아무도 쓰지 않는 구관 건물을 가리키고 있었다. "
+     "창밖의 해는 벌써 산등성이에 걸려 있었다."),
+    ("seed-a2b", "seed-a1", "노트를 덮고 도망친다",
+     "노트를 덮고 동아리실을 뛰쳐나왔다. 계단을 두 칸씩 내려가 현관에 와서야 숨을 돌렸다. "
+     "그런데 가방이 이상하게 묵직했다. 열어 보니, 분명 책상 위에 두고 온 그 노트가 들어 있었다."),
+    ("seed-b1", ROOT_ID, "펼치지 않고 한영쌤께 가져간다",
+     "교무실은 불이 꺼져 있었다. 한영쌤 자리의 스탠드만 켜져 있었고, "
+     "의자는 방금 누가 일어난 것처럼 비스듬히 돌아가 있었다. "
+     "책상 위 메모지에는 선생님 글씨로 이렇게 적혀 있었다. \"노트를 찾았다면 도서관 서고로.\""),
+    ("seed-b2", "seed-b1", "메모대로 도서관 서고로 간다",
+     "서고 문은 잠겨 있지 않았다. 맨 안쪽 책장 하나가 반쯤 열린 문처럼 벽에서 떨어져 있었고, "
+     "그 틈으로 차가운 바람과 오래된 종이 냄새가 흘러나왔다. 손에 든 노트가 조금씩 따뜻해졌다."),
+    ("seed-b3", "seed-b2", "책장 틈으로 들어간다",
+     "틈 너머는 학교가 아니었다. 끝이 보이지 않는 계단이 아래로 이어졌고, "
+     "벽마다 똑같은 표지의 낡은 노트가 수천 권 꽂혀 있었다. "
+     "계단 아래에서 누군가 내 이름을 불렀다. 한영쌤 목소리 같기도, 아닌 것 같기도 했다."),
+]
+SEEDED_MARK = "_seeded"  # 첫 갈래를 이미 심었는지 기억하는 표시 (이야기 나무에는 안 보임)
+
+
 def ensure_root():
-    """처음 실행할 때 시작 문단이 없으면 만들어 둡니다."""
+    """처음 실행할 때 시작 문단이 없으면 만들어 두고, 첫 갈래도 한 번만 심습니다."""
     if db.get_node(ROOT_ID) is None:
         db.save_node({
             "id": ROOT_ID,
@@ -56,6 +90,22 @@ def ensure_root():
             "author": "차홍",
             "created": time.time(),
         })
+    plant_seeds()
+
+
+def plant_seeds():
+    """첫 갈래를 딱 한 번만 심습니다.
+    이미 심었으면(표시가 있으면) 아무것도 하지 않습니다. 그래서 관리자가 지워도 다시 생기지 않습니다."""
+    if db.get_node(SEEDED_MARK) is not None:
+        return
+    base = time.time()
+    for i, (node_id, parent, label, text) in enumerate(SEEDS):
+        db.save_node({
+            "id": node_id, "parent": parent, "label": label, "text": text,
+            "author": "차홍", "created": base + i * 0.001,  # 목록 순서대로 갈림길에 나오도록
+        })
+    db.save_node({"id": SEEDED_MARK, "parent": "_meta", "label": "", "text": "",
+                  "author": "", "created": time.time()})
 
 
 def children_of(nodes, node_id):
@@ -125,7 +175,7 @@ def read_node(node_id, error=None, form=None):
     ensure_root()
     nodes = db.get_all_nodes()
     node = nodes.get(node_id)
-    if node is None:
+    if node is None or node_id.startswith("_"):  # '_'로 시작하는 건 숨은 표시라 열 수 없음
         abort(404)
     if error is None:  # 글쓰기 오류로 다시 보여 줄 때는 방문 수를 세지 않습니다.
         db.add_visit(node_id)
@@ -144,7 +194,7 @@ def read_node(node_id, error=None, form=None):
 @app.route("/node/<node_id>/write", methods=["POST"])
 def write_branch(node_id):
     parent = db.get_node(node_id)
-    if parent is None:
+    if parent is None or node_id.startswith("_"):
         abort(404)
 
     label = request.form.get("label", "").strip()
