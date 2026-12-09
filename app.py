@@ -43,7 +43,18 @@ START_TEXT = (
 # 글자 수 제한 (너무 길거나 빈 글을 막기 위해)
 MAX_LABEL = 30
 MAX_TEXT = 500
+BANNED_WORDS = [
+    # 일반 욕설
+    "씨발", "시발", "좆", "존나",
+    "개새끼", "씹새끼", "개자식", "병신", "븅신",
+    "지랄", "염병", "닥쳐", "엿먹어",
+    "좆같아", "씨발놈", "씨발년",
 
+    # 초성 및 축약형
+    "ㅂㅅ", "ㅅㅂ", "ㅆㅂ",
+    "ㅈㄴ", "ㅈㄹ", "ㄲㅈ", "ㅅㄲ",
+    "ㅆㅂㄴ", "ㅅㅂㄴ", "ㅗ"
+]
 
 # 미리 심어 두는 첫 갈래들: (id, parent, 선택지 문구, 이야기)
 # 갈림길은 서로 반대되는 선택으로 만들었습니다. (펼친다 ↔ 펼치지 않는다, 적는다 ↔ 도망친다)
@@ -213,6 +224,10 @@ def write_branch(node_id):
         error = f"선택지 문구는 {MAX_LABEL}자 이내로 써 주세요."
     elif len(text) > MAX_TEXT:
         error = f"이야기는 {MAX_TEXT}자 이내로 써 주세요."
+    for word in BANNED_WORDS:
+        if word in label or word in text:
+            error = "부적절한 표현이 들어 있어 저장할 수 없습니다."
+            break
     if error:
         return read_node(node_id, error=error, form=request.form)
 
