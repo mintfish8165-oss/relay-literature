@@ -21,6 +21,7 @@ import hmac
 import os
 import time
 import uuid
+import requests
 
 from flask import Flask, abort, redirect, render_template, request, session, url_for
 
@@ -204,7 +205,20 @@ def read_node(node_id, error=None, form=None):
         max_label=MAX_LABEL,
         max_text=MAX_TEXT,
     )
-
+def is_harmful(content):
+    key = os.environ.get("OPENAI_API_KEY", "")
+    if not key:
+        return False
+    try:
+        r = requests.post(
+            "https://api.openai.com/v1/moderations",
+            headers={"Authorization": f"Bearer {key}"},
+            json={"model": "omni-moderation-latest", "input": content},
+            timeout=5,
+        )
+        return r.json()["results"][0]["flagged"]
+    except Exception:
+        return False
 
 @app.route("/node/<node_id>/write", methods=["POST"])
 def write_branch(node_id):
@@ -228,6 +242,8 @@ def write_branch(node_id):
         if word in label or word in text:
             error = "부적절한 표현이 들어 있어 저장할 수 없습니다."
             break
+    if error is None and is_harmful(label + " " + text):
+        error = "부적절한 표현이 들어 있어 저장할 수 없습니다."
     if error:
         return read_node(node_id, error=error, form=request.form)
 
